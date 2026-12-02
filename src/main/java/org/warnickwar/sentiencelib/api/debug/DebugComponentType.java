@@ -1,4 +1,4 @@
-package org.warnickwar.sentiencelib.api.core.debug;
+package org.warnickwar.sentiencelib.api.debug;
 
 import net.minecraft.resources.ResourceLocation;
 import org.warnickwar.sentiencelib.api.ModRegistries;

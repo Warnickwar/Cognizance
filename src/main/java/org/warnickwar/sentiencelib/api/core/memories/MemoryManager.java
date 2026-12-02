@@ -63,9 +63,8 @@ public class MemoryManager extends ImmutableMemoryManager {
         this.memories.put(type, value);
     }
 
-    // TODO: Sometimes issues with saving Memories, from a null value. Investigate.
     public void save(String id, CompoundTag tag) {
-        ListTag listTag = new ListTag();
+        ListTag listTag = new ListTag(ListTag.TAG_COMPOUND);
         memories.forEach((type, val) -> {
             var res = MemoryValue.CODEC.encodeStart(NbtOps.INSTANCE, val);
             res.result().ifPresent(listTag::add);

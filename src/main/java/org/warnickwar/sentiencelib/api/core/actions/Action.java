@@ -12,7 +12,7 @@ import java.util.function.Supplier;
 public final class Action {
 
     private static final Supplier<Double> DEFAULT_COST = () -> 1.0D;
-    private static final Supplier<Double> DEFAULT_UTILITY = () -> 0.5D;
+    private static final Supplier<Double> DEFAULT_UTILITY = () -> 1.0D;
 
     private Supplier<Double> cost;
     private Supplier<Double> utility;
@@ -57,9 +57,9 @@ public final class Action {
         return Math.max(0.0D, utility.get());
     }
 
-    public double getAppeal() {
+    public double getPrice() {
         double util = getUtility();
-        return util == 0D ? 0.0D : getCost() / util;
+        return util <= 0D ? 0.0D : util / getCost();
     }
 
     public Set<IdentifiedData<Belief>> getPreconditions() {
@@ -93,6 +93,7 @@ public final class Action {
         return new Builder(strategy);
     }
 
+    @SuppressWarnings("unused")
     public static class Builder {
 
         private final Action action;

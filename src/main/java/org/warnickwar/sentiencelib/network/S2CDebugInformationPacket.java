@@ -5,7 +5,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import org.jetbrains.annotations.NotNull;
 import org.warnickwar.sentiencelib.Constants;
-import org.warnickwar.sentiencelib.api.core.debug.DebugInformation;
+import org.warnickwar.sentiencelib.api.debug.DebugInformation;
 
 /**
  * @see DebugInformation

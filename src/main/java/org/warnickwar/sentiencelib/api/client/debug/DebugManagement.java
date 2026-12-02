@@ -1,14 +1,15 @@
 package org.warnickwar.sentiencelib.api.client.debug;
 
+import com.ibm.icu.impl.Pair;
 import com.mojang.blaze3d.vertex.PoseStack;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
-import org.warnickwar.sentiencelib.api.client.debug.renderer.DebugSystem;
-import org.warnickwar.sentiencelib.api.core.debug.DebugComponentType;
-import org.warnickwar.sentiencelib.api.core.debug.DebugInformation;
+import org.warnickwar.sentiencelib.api.client.debug.render.DebugSystem;
+import org.warnickwar.sentiencelib.api.debug.DebugComponentType;
+import org.warnickwar.sentiencelib.api.debug.DebugInformation;
 import org.warnickwar.sentiencelib.network.S2CDebugInformationPacket;
 
 import javax.annotation.Nullable;
@@ -136,7 +137,12 @@ public final class DebugManagement {
         return createdArchetypes.computeIfAbsent(type, Archetype::new);
     }
 
+
     // Data Accessors
+
+    public static Collection<Pair<ResourceLocation, Boolean>> getAllRenderSystems() {
+        return registeredSystems.entrySet().stream().map(e -> Pair.of(e.getKey(), e.getValue().active)).collect(Collectors.toList());
+    }
 
     /**
      * @return a read-only map of each DebugSystem with valid DebugInformation to render.
@@ -198,6 +204,7 @@ public final class DebugManagement {
     private static class Archetype {
         final Set<DebugComponentType<?>> archetypeComponents;
 
+        // TODO: Swap Archetypes to directly hold DebugInformation instead of Entries
         final Map<UUID, InfoEntry> patrons = new Object2ObjectOpenHashMap<>();
 
         Archetype(Set<DebugComponentType<?>> archetypeComponents) {

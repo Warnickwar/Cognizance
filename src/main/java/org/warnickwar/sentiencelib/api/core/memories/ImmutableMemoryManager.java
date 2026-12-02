@@ -40,7 +40,7 @@ public class ImmutableMemoryManager {
     @Nullable
     public <V> V getMemory(MemoryModuleType<V> type) {
         try {
-            return (V) memories.get(type);
+            return (V) memories.get(type).getValue();
         } catch (Exception e) {
             return null;
         }

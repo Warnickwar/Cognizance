@@ -4,7 +4,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.neoforged.neoforge.registries.RegistryBuilder;
 import org.warnickwar.sentiencelib.Constants;
-import org.warnickwar.sentiencelib.api.core.debug.DebugComponentType;
+import org.warnickwar.sentiencelib.api.debug.DebugComponentType;
 
 public final class ModRegistries {
 

@@ -25,7 +25,7 @@ public class MeleeAttackStrategy<T extends PathfinderMob> extends EntityStrategy
     protected boolean forceEnd;
 
     @SuppressWarnings("SameParameterValue")
-    protected MeleeAttackStrategy(T entity, double speedMod, boolean followOutOfSight, int attackInterval) {
+    public MeleeAttackStrategy(T entity, double speedMod, boolean followOutOfSight, int attackInterval) {
         super(entity);
 
         speedModifier = speedMod;
@@ -37,7 +37,7 @@ public class MeleeAttackStrategy<T extends PathfinderMob> extends EntityStrategy
         forceEnd = false;
     }
 
-    protected MeleeAttackStrategy(T entity, double speedMod, boolean followOutOfSight) {
+    public MeleeAttackStrategy(T entity, double speedMod, boolean followOutOfSight) {
         this(entity, speedMod, followOutOfSight, 20);
     }
 

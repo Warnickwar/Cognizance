@@ -12,7 +12,6 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
 // Custom implementation of a Memory Value for a Component-based Memory Manager
-@SuppressWarnings({"ClassCanBeRecord"})
 public class MemoryValue<T> implements Tickable {
 
     // FINA-FUCKING-LY this is adequate.
@@ -25,7 +24,7 @@ public class MemoryValue<T> implements Tickable {
             Codec<MemoryModuleType<?>> typeCodec = BuiltInRegistries.MEMORY_MODULE_TYPE.byNameCodec();
             Optional<Codec<ExpirableValue<?>>> valueOptional = input.getGenericCodec();
             // Don't return error here as it is intentional that some Memories don't have Codecs
-            if (valueOptional.isEmpty()) return DataResult.success(prefix);
+            if (valueOptional.isEmpty()) return DataResult.error(() -> "No Codec for this Memory Type exists!");
             Codec<ExpirableValue<?>> valueCodec = valueOptional.get();
             RecordBuilder<K> map = ops.mapBuilder().add("type", typeCodec.encodeStart(ops, input.type)).add("value", valueCodec.encodeStart(ops, input.value));
             map.build(prefix);
@@ -72,21 +71,12 @@ public class MemoryValue<T> implements Tickable {
         this.value = ExpirableValue.of(value, expiryTime);
     }
 
-    public MemoryValue(@NotNull MemoryModuleType<T> type, @NotNull ExpirableValue<T> val) {
-        this.type = type;
-        this.value = val;
-    }
-
     public T getValue() {
         return this.value.getValue();
     }
 
     public @NotNull MemoryModuleType<T> getType() {
         return this.type;
-    }
-
-    public long remainingTimeToExpire() {
-        return this.value.getTimeToLive();
     }
 
     public boolean hasExpired() {

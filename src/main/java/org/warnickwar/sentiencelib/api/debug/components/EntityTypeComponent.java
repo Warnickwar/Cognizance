@@ -1,12 +1,12 @@
-package org.warnickwar.sentiencelib.api.core.debug.components;
+package org.warnickwar.sentiencelib.api.debug.components;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import org.jetbrains.annotations.NotNull;
-import org.warnickwar.sentiencelib.api.core.debug.DebugComponent;
-import org.warnickwar.sentiencelib.api.core.debug.DebugComponentType;
+import org.warnickwar.sentiencelib.api.debug.DebugComponent;
+import org.warnickwar.sentiencelib.api.debug.DebugComponentType;
 
 import javax.annotation.Nullable;
 

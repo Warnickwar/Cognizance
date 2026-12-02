@@ -1,20 +1,21 @@
-package org.warnickwar.sentiencelib.api.client.debug.renderer.system;
+package org.warnickwar.sentiencelib.api.client.debug.render.system;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.warnickwar.sentiencelib.Constants;
-import org.warnickwar.sentiencelib.api.client.debug.renderer.DebugSystem;
-import org.warnickwar.sentiencelib.api.core.debug.DebugComponentType;
-import org.warnickwar.sentiencelib.api.core.debug.DebugInformation;
-import org.warnickwar.sentiencelib.api.core.debug.components.*;
-import org.warnickwar.sentiencelib.api.core.debug.ModDebugComponents;
+import org.warnickwar.sentiencelib.api.client.debug.render.DebugSystem;
+import org.warnickwar.sentiencelib.api.debug.DebugComponentType;
+import org.warnickwar.sentiencelib.api.debug.DebugInformation;
+import org.warnickwar.sentiencelib.api.debug.components.*;
+import org.warnickwar.sentiencelib.api.debug.ModDebugComponents;
 
 import java.util.Collection;
 import java.util.Optional;
@@ -44,10 +45,10 @@ public class BasicEntityDebugRenderer extends DebugSystem {
         assert camEntity != null;
         Vec3 eyePosition = camEntity.getEyePosition();
         Vec3 viewVector = camEntity.getViewVector(1.0F).scale(RAYCAST_DISTANCE);
+        Vec3 eyeEnd = eyePosition.add(viewVector);
 
         for (DebugInformation info : validInformationComponents) {
-            AABB infoAABB = AABB.ofSize(info.getComponentSafe(ModDebugComponents.POSITION).getVector(), 1.0, 1.0, 1.0);
-            if (hitsAABB(eyePosition, viewVector, infoAABB, RAYCAST_DISTANCE * RAYCAST_DISTANCE)) {
+            if (hitsAABB(eyePosition, eyeEnd, info.getInteractionArea())) {
                 lastLookedAtUuid = info.getUUID();
                 break;
             }
@@ -60,7 +61,7 @@ public class BasicEntityDebugRenderer extends DebugSystem {
         assert client.level != null;
 
         // Ignore rendering if not in our dimension for some reason.
-        if (client.level.dimension() != level.levelId) return;
+        if (client.level.dimension() != level.getLevelId()) return;
 
         // Don't render if too far away
         Vec3Component pos = current.getComponentSafe(ModDebugComponents.POSITION);
@@ -99,7 +100,7 @@ public class BasicEntityDebugRenderer extends DebugSystem {
         Font font = client.font;
 
         renderFloatingText(font, camX, camY, camZ, orientation,
-            poseStack, buffer, EntityType.getKey(entityType).toString(),
+            poseStack, buffer, Component.literal(EntityType.getKey(entityType).toString()),
             resPos.x, resPos.y + offset, resPos.z,
             Constants.TEXT_COLOR.WHITE, TYPE_TEXT_SCALE, 0);
         offset += OFFSET_MOD;
@@ -115,13 +116,13 @@ public class BasicEntityDebugRenderer extends DebugSystem {
 
         // Display Actions if Selected
         if (isSelected) {
-            String[] currentActions = mindDetails.getCurrentActions();
+            Component[] currentActions = mindDetails.getCurrentActions();
             for (int i = 4; i >= 0; i--) {
                 int color = i == 0 ?
                     Constants.TEXT_COLOR.WHITE :
                     Constants.TEXT_COLOR.ORANGE;
                 renderFloatingText(font, camX, camY, camZ, orientation,
-                    poseStack, buffer, (i+1) + ": " + currentActions[i],
+                    poseStack, buffer, Component.literal((i+1) + ": ").append(currentActions[i]),
                     resPos.x, resPos.y + offset, resPos.z,
                     color, ACTION_TEXT_SCALE, 0);
                 offset += OFFSET_MOD;
@@ -154,7 +155,7 @@ public class BasicEntityDebugRenderer extends DebugSystem {
 
     public static void renderFloatingText(Font font, double camX, double camY, double camZ, Quaternionf cameraRotation,
                                           PoseStack poseStack, MultiBufferSource bufferSource,
-                                          String text,
+                                          Component text,
                                           double x, double y, double z,
                                           int color, float scale,
                                           float xOffset) {
@@ -170,14 +171,9 @@ public class BasicEntityDebugRenderer extends DebugSystem {
     }
 
     @SuppressWarnings("SameParameterValue")
-    private static boolean hitsAABB(Vec3 eyePosition, Vec3 viewVector, AABB target, double range) {
-        Optional<Vec3> clipResult = target.clip(eyePosition, viewVector);
-        if (clipResult.isPresent()) {
-            Vec3 res = clipResult.get();
-            double rangeToRes = eyePosition.distanceToSqr(res);
-            return rangeToRes < range || range == 0.0;
-        }
-        return false;
+    private static boolean hitsAABB(Vec3 eyeStart, Vec3 eyeEnd, AABB target) {
+        Optional<Vec3> clipResult = target.clip(eyeStart, eyeEnd);
+        return clipResult.isPresent();
     }
 
 }

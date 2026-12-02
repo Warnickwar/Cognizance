@@ -1,9 +1,9 @@
-package org.warnickwar.sentiencelib.api.core.debug;
+package org.warnickwar.sentiencelib.api.debug;
 
 import net.minecraft.core.Registry;
 import org.warnickwar.sentiencelib.Constants;
 import org.warnickwar.sentiencelib.api.ModRegistries;
-import org.warnickwar.sentiencelib.api.core.debug.components.*;
+import org.warnickwar.sentiencelib.api.debug.components.*;
 
 public final class ModDebugComponents {
 

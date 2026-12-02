@@ -1,11 +1,11 @@
-package org.warnickwar.sentiencelib.api.core.debug.components;
+package org.warnickwar.sentiencelib.api.debug.components;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.warnickwar.sentiencelib.Constants;
-import org.warnickwar.sentiencelib.api.core.debug.DebugComponent;
-import org.warnickwar.sentiencelib.api.core.debug.DebugComponentType;
+import org.warnickwar.sentiencelib.api.debug.DebugComponent;
+import org.warnickwar.sentiencelib.api.debug.DebugComponentType;
 
 @SuppressWarnings("unused")
 public class Vec3Component extends DebugComponent {

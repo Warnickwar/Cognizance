@@ -1,27 +1,28 @@
-package org.warnickwar.sentiencelib.api.core.debug.components;
+package org.warnickwar.sentiencelib.api.debug.components;
 
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Range;
 import org.warnickwar.sentiencelib.Constants;
-import org.warnickwar.sentiencelib.api.core.debug.DebugComponent;
-import org.warnickwar.sentiencelib.api.core.debug.DebugComponentType;
+import org.warnickwar.sentiencelib.api.debug.DebugComponent;
+import org.warnickwar.sentiencelib.api.debug.DebugComponentType;
 
 public class BasicDetailsComponent extends DebugComponent {
 
-    private static final String NO_DESIRE_ID = "{No Desire}";
-    private static final String NO_ACTION_ID = "{No Action}";
+    private static final Component NO_DESIRE_ID = Component.literal("{No Desire}");
+    private static final Component NO_ACTION_ID = Component.literal("{No Action}");
 
-    private String currentDesire = NO_DESIRE_ID;
-    private final String[] currentActions = new String[5];
+    private Component currentDesire = NO_DESIRE_ID;
+    private final Component[] currentActions = {NO_ACTION_ID, NO_ACTION_ID, NO_ACTION_ID, NO_ACTION_ID, NO_ACTION_ID};
 
     public BasicDetailsComponent(DebugComponentType<?> type) {
         super(type);
     }
 
     public void setCurrentDesire(@NotNull String newDesire) {
-        this.currentDesire = newDesire;
+        this.currentDesire = Component.literal(newDesire);
     }
 
     public void setQueuedAction(@NotNull String actionId, @Range(from = 0, to = 4) int queuedPosition) {
@@ -32,10 +33,10 @@ public class BasicDetailsComponent extends DebugComponent {
             Constants.LOG.warn("Invalid queued position {} for Action ID {}!", queuedPosition, actionId);
             return;
         }
-        currentActions[queuedPosition] = actionId;
+        currentActions[queuedPosition] = Component.literal(actionId);
     }
 
-    public String getCurrentDesire() {
+    public Component getCurrentDesire() {
         return currentDesire;
     }
 
@@ -43,31 +44,31 @@ public class BasicDetailsComponent extends DebugComponent {
         return NO_DESIRE_ID.equals(currentDesire);
     }
 
-    public String[] getCurrentActions() {
+    public Component[] getCurrentActions() {
         return currentActions;
     }
 
     @Override
     public void write(ByteBuf networkBuffer) {
         // Write current Desire first
-        ByteBufCodecs.STRING_UTF8.encode(networkBuffer, currentDesire);
+        ComponentSerialization.TRUSTED_CONTEXT_FREE_STREAM_CODEC.encode(networkBuffer, currentDesire);
 
         // Write queued actions in order from 0 to 4 (newest to oldest).
         //  Will always have a Length of 5 due to it being a constant array.
-        for (String currentAction : currentActions) {
-            ByteBufCodecs.STRING_UTF8.encode(networkBuffer, currentAction == null ? NO_ACTION_ID : currentAction);
+        for (Component currentAction : currentActions) {
+            ComponentSerialization.TRUSTED_CONTEXT_FREE_STREAM_CODEC.encode(networkBuffer, currentAction);
         }
     }
 
     @Override
     public void read(ByteBuf networkBuffer) {
         // Read new Desire
-        currentDesire = ByteBufCodecs.STRING_UTF8.decode(networkBuffer);
+        currentDesire = ComponentSerialization.TRUSTED_CONTEXT_FREE_STREAM_CODEC.decode(networkBuffer);
 
         // Read all new Actions
         //  This is Guaranteed due to the 5 Action limit.
         for (int i = 0; i < currentActions.length; i++) {
-            currentActions[i] = ByteBufCodecs.STRING_UTF8.decode(networkBuffer);
+            currentActions[i] = ComponentSerialization.TRUSTED_CONTEXT_FREE_STREAM_CODEC.decode(networkBuffer);
         }
     }
 

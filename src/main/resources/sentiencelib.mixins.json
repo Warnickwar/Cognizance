@@ -3,9 +3,6 @@
   "minVersion": "0.8",
   "package": "org.warnickwar.sentiencelib.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [
-    "BuiltInRegistriesAccessor"
-  ],
   "client": [
     "DebugRendererMixin",
     "MinecraftMixin"

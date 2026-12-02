@@ -7,7 +7,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import org.warnickwar.sentiencelib.Constants;
 import org.warnickwar.sentiencelib.api.client.debug.RegisterDebugSystemEvent;
-import org.warnickwar.sentiencelib.api.client.debug.renderer.system.BasicEntityDebugRenderer;
+import org.warnickwar.sentiencelib.api.client.debug.render.system.BasicEntityDebugRenderer;
 import org.warnickwar.sentiencelib.client.SentiencelibClient;
 import org.warnickwar.sentiencelib.gametest.render.TestEntityRenderer;
 import org.warnickwar.sentiencelib.registries.ModEntities;

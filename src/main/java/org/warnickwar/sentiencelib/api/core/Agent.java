@@ -25,6 +25,9 @@ import java.util.function.Supplier;
 
 public final class Agent<O> {
 
+    // TODO: Potentially reintroduce Agent Replanning while executing a plan
+    //  Replans are spread out around once every second instead of as soon as they fail or don't find anything new
+
     private static final Collection<IContextProvider> DEFAULT_EMPTY_PROVIDERS = new ArrayList<>();
 
     // Cache to avoid constantly formatting
@@ -48,10 +51,6 @@ public final class Agent<O> {
     private ContextHandler<O> contextHandler = (ContextHandler<O>) DEFAULT_CTX;
 
     private Supplier<ProfilerFiller> profiler = () -> null;
-
-    // Planning System
-
-    private boolean shouldReplanAlways = true;
 
     // Used by the Planner to consider different Desires over this one
     @Nullable
@@ -145,10 +144,6 @@ public final class Agent<O> {
                 filler.pop();
             }
 
-            // Submit/Handle extra Plan request if it should always Plan
-            if (shouldReplanAlways) {
-                handlePlanRequest(filler);
-            }
         }
     }
 
@@ -161,17 +156,20 @@ public final class Agent<O> {
                 try {
                     ActionPlan res = planRequest.get();
                     if (res != null && !res.actions().isEmpty()) {
-                        currentPlan = res;
-                        // Stop in case of replanning during executing an already existing plan.
-                        if (currentAction != null) {
-                            currentAction.getValue().stop();
-                        }
-                        currentAction = currentPlan.actions().pop();
-                        if (currentAction.getValue().getPreconditions().stream().allMatch(b -> b.getValue().evaluate())){
-                            currentAction.getValue().start();
-                        } else {
-                            // Plan, somehow, is not valid to start despite just switching to it!
+                        IdentifiedData<Action> firstAction = res.actions().pop();
+                        // Make sure that the plan can actually work before switching to it
+                        //  This is done so we don't have to call stopPlan() if it's an impossible plan
+                        if (firstAction.getValue().getPreconditions().stream().allMatch((b) -> b.getValue().evaluate())) {
+                            // I'm fucking stupid I forgot to call stopPlan();
                             stopPlan();
+                            currentPlan = res;
+                            // Dunno now if this is even necessary, but I'll cover the circumstance just in case.
+                            if (currentAction != null) {
+                                currentAction.getValue().stop();
+                            }
+                            currentAction = firstAction;
+                            // Start. This is necessary. Please.
+                            currentAction.getValue().start();
                         }
                     }
                 } catch (InterruptedException | CancellationException ignored) {
@@ -260,6 +258,11 @@ public final class Agent<O> {
         // We want to collect this sequentially to prevent race conditions
         Map<IdentifiedData<Belief>, Boolean> beliefEvals = getBeliefEvaluations(desires, actions);
 
+        // TODO: Evaluate and cache Action Prices
+        // TODO: Evaluate and cache Desire Priorities
+        // for context, these two things are done because Prices and Priorities can be changed depending on the supplier passed into each object,
+        //  making it potentially unsafe to evaluate these during planning.
+
         planRequest = pool.submit(() ->
             this.planner.plan(
                 Collections.unmodifiableSet(desires),
@@ -316,6 +319,10 @@ public final class Agent<O> {
 
     // Debug Collection
 
+    public @Nullable Identity<Action> getCurrentAction() {
+        return currentAction == null ? null : currentAction.getIdentifier();
+    }
+
     public List<Identity<Action>> getActionPlanIDs() {
         List<Identity<Action>> ids = new LinkedList<>();
         if  (currentPlan == null) {
@@ -350,12 +357,6 @@ public final class Agent<O> {
         @SuppressWarnings("unused")
         public Builder<O> planBuilder(@NotNull PlanBuilder planBuilder) {
             instance.planner = planBuilder;
-            return this;
-        }
-
-        @SuppressWarnings("unused")
-        public Builder<O> shouldAlwaysReplan(boolean shouldAlwaysReplan) {
-            instance.shouldReplanAlways = shouldAlwaysReplan;
             return this;
         }
 
@@ -436,8 +437,6 @@ public final class Agent<O> {
 
     }
 
-    // TODO: Migrate Context to collect all Providers
-    //  rather than having the function directly mutate a Context object
     public interface ContextHandler<A> {
         // Agent should make Context and pass into this function
 

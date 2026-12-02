@@ -8,45 +8,32 @@ public class WanderStrategy<T extends PathfinderMob> extends EntityStrategy<T> {
 
     protected final double speedMod;
 
-    private boolean startingNew;
     private final PosHelper desiredPos;
 
     public WanderStrategy(T entity, double speedMod) {
         super(entity);
         this.speedMod = speedMod;
         desiredPos = new PosHelper(0, 0, 0);
-        startingNew = true;
     }
 
     @Override
     public boolean canPerform() {
-        if (entity.getNavigation().isStuck()) return false;
-        if (entity.hasControllingPassenger()) return false;
-
-        if (startingNew) {
-            Vec3 target = DefaultRandomPos.getPos(entity, 10, 7);
-
-            if (target == null) return false;
-
-            desiredPos.x = target.x;
-            desiredPos.y = target.y;
-            desiredPos.z = target.z;
-
-            startingNew = false;
-        }
-
-        return true;
+        return !entity.getNavigation().isStuck() && !entity.hasControllingPassenger();
     }
 
     @Override
     public void start() {
+        Vec3 target = DefaultRandomPos.getPos(entity, 10, 7);
+        if (target == null) return;
+        desiredPos.x = target.x;
+        desiredPos.y = target.y;
+        desiredPos.z = target.z;
         entity.getNavigation().moveTo(desiredPos.x, desiredPos.y, desiredPos.z, speedMod);
     }
 
     @Override
     public void stop() {
         entity.getNavigation().stop();
-        startingNew = true;
         desiredPos.x = 0;
         desiredPos.y = 0;
         desiredPos.z = 0;
@@ -54,7 +41,7 @@ public class WanderStrategy<T extends PathfinderMob> extends EntityStrategy<T> {
 
     @Override
     public boolean isComplete() {
-        return entity.getNavigation().isDone() || entity.hasControllingPassenger();
+        return entity.getNavigation().isDone();
     }
 
     protected static class PosHelper {

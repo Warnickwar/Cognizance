@@ -3,6 +3,7 @@ package org.warnickwar.sentiencelib.api.implementations.actions;
 import net.minecraft.util.RandomSource;
 import org.warnickwar.sentiencelib.api.core.actions.IStrategy;
 
+@SuppressWarnings("unused")
 public abstract class IdleStrategy implements IStrategy {
 
     protected int ticksToWait = 0;
@@ -11,7 +12,7 @@ public abstract class IdleStrategy implements IStrategy {
 
     @Override
     public final void start() {
-        setRandomWaitTime();
+        setWaitTime();
     }
 
     @Override
@@ -29,7 +30,7 @@ public abstract class IdleStrategy implements IStrategy {
         return ticksToWait <= 0;
     }
 
-    protected abstract void setRandomWaitTime();
+    protected abstract void setWaitTime();
 
     public static IdleStrategy staticTime(int timeToWait) {
         return new Static(timeToWait);
@@ -48,7 +49,7 @@ public abstract class IdleStrategy implements IStrategy {
         }
 
         @Override
-        protected void setRandomWaitTime() {
+        protected void setWaitTime() {
             ticksToWait = timeToWait;
         }
 
@@ -67,7 +68,7 @@ public abstract class IdleStrategy implements IStrategy {
         }
 
         @Override
-        protected void setRandomWaitTime() {
+        protected void setWaitTime() {
             ticksToWait = random.nextInt(lower, higher);
         }
 

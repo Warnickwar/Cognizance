@@ -1,10 +1,9 @@
-package org.warnickwar.sentiencelib.api.core.debug;
+package org.warnickwar.sentiencelib.api.debug;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
-import org.warnickwar.sentiencelib.api.ModRegistries;
 
 import java.util.Objects;
 
@@ -16,7 +15,7 @@ public abstract class DebugComponent {
             component.write(buff);
         },
         buff -> {
-            DebugComponentType<?> type = ModRegistries.DEBUG_COMPONENTS.get(ResourceLocation.STREAM_CODEC.decode(buff));
+            DebugComponentType<?> type = DebugComponentType.getType(ResourceLocation.STREAM_CODEC.decode(buff));
             assert type != null;
             DebugComponent def = type.constructDefault();
             def.read(buff);

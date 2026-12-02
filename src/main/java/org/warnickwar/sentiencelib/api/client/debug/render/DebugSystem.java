@@ -1,10 +1,10 @@
-package org.warnickwar.sentiencelib.api.client.debug.renderer;
+package org.warnickwar.sentiencelib.api.client.debug.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import org.warnickwar.sentiencelib.api.core.debug.DebugComponentType;
-import org.warnickwar.sentiencelib.api.core.debug.DebugInformation;
+import org.warnickwar.sentiencelib.api.debug.DebugComponentType;
+import org.warnickwar.sentiencelib.api.debug.DebugInformation;
 
 import java.util.Collection;
 import java.util.Set;

@@ -1,7 +1,5 @@
 package org.warnickwar.sentiencelib.api.core.planning;
 
-import org.slf4j.Logger;
-import org.warnickwar.sentiencelib.Constants;
 import org.warnickwar.sentiencelib.api.core.Belief;
 import org.warnickwar.sentiencelib.api.core.Desire;
 import org.warnickwar.sentiencelib.api.core.actions.Action;
@@ -21,8 +19,6 @@ import java.util.stream.Collectors;
  * </p>
  */
 public final class Planners {
-
-    private final Logger LOGGER = Constants.LOG;
 
     // <---> Depth-First-Search Pattern <--->
 
@@ -81,7 +77,7 @@ public final class Planners {
                 newRequired.removeAll(action.getValue().getEffects());
                 newRequired.addAll(action.getValue().getPreconditions());
 
-                Node newNode = new Node(parent, action, newRequired, parent.appeal + action.getValue().getAppeal());
+                Node newNode = new Node(parent, action, newRequired, parent.appeal + action.getValue().getPrice());
 
                 if (findPathDFS(newNode, actions, evals)) {
                     parent.leaves.addFirst(newNode);
@@ -105,11 +101,11 @@ public final class Planners {
     private static int compareDesires(Desire one, Desire two, @Nullable Desire recent) {
         double priority1 = one.getPriority() - (one == recent ? 0.01D : 0D);
         double priority2 = two.getPriority() - (two == recent ? 0.01D : 0D);
-        return priority1 <= priority2 ? -1 : 1;
+        return priority1 <= priority2 ? 1 : -1;
     }
 
     private static int compareActions(Action one, Action two) {
-        return one.getAppeal() <= two.getAppeal() ? -1 : 1;
+        return one.getPrice() <= two.getPrice() ? -1 : 1;
     }
 
     private static int compareNodes(Node one, Node two) {

@@ -6,7 +6,7 @@ import net.neoforged.fml.event.IModBusEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import org.jetbrains.annotations.NotNull;
 import org.warnickwar.sentiencelib.Constants;
-import org.warnickwar.sentiencelib.api.client.debug.renderer.DebugSystem;
+import org.warnickwar.sentiencelib.api.client.debug.render.DebugSystem;
 
 public final class RegisterDebugSystemEvent extends Event implements IModBusEvent {
 
