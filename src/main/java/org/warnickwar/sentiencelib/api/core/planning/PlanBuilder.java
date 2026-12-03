@@ -1,7 +1,7 @@
 package org.warnickwar.sentiencelib.api.core.planning;
 
 import org.warnickwar.sentiencelib.api.core.Agent;
-import org.warnickwar.sentiencelib.api.core.Belief;
+import org.warnickwar.sentiencelib.api.core.beliefs.Belief;
 import org.warnickwar.sentiencelib.api.core.Desire;
 import org.warnickwar.sentiencelib.api.core.actions.Action;
 import org.warnickwar.sentiencelib.api.core.actions.ActionPlan;

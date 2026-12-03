@@ -1,5 +1,7 @@
 package org.warnickwar.sentiencelib.api.core;
 
+import org.warnickwar.sentiencelib.api.core.beliefs.Belief;
+import org.warnickwar.sentiencelib.api.core.beliefs.Query;
 import org.warnickwar.sentiencelib.api.core.identifier.IdentifiedData;
 import org.warnickwar.sentiencelib.api.core.identifier.Identity;
 
@@ -27,13 +29,15 @@ public class DesireFactory extends FactoryUtil<Map<Identity<Belief>, IdentifiedD
 
     // <---> Belief Management <--->
 
-    public Optional<IdentifiedData<Belief>> getBelief(Identity<Belief> beliefType) {
-        return availableData.containsKey(beliefType) ?
-            Optional.of(availableData.get(beliefType)) :
+    public Optional<Query.Configure> getBelief(Identity<Belief> key) {
+        return availableData.containsKey(key) ?
+            Optional.of(Query.configure(availableData.get(key))) :
             Optional.empty();
     }
 
-    public IdentifiedData<Belief> getBeliefSafe(Identity<Belief> beliefType) {
-        return availableData.get(beliefType);
+    public Query.Configure getBeliefSafe(Identity<Belief> key) {
+        IdentifiedData<Belief> res = availableData.get(key);
+        if (res == null) throw new RuntimeException(String.format("No Belief data for name %s has been found!", key.name));
+        return Query.configure(res);
     }
 }

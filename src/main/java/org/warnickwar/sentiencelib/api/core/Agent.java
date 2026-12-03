@@ -9,6 +9,8 @@ import org.jetbrains.annotations.NotNull;
 import org.warnickwar.sentiencelib.Constants;
 import org.warnickwar.sentiencelib.api.core.actions.Action;
 import org.warnickwar.sentiencelib.api.core.actions.ActionPlan;
+import org.warnickwar.sentiencelib.api.core.beliefs.Belief;
+import org.warnickwar.sentiencelib.api.core.beliefs.Query;
 import org.warnickwar.sentiencelib.api.core.context.Context;
 import org.warnickwar.sentiencelib.api.core.context.IContextProvider;
 import org.warnickwar.sentiencelib.api.core.identifier.Identity;
@@ -39,6 +41,9 @@ public final class Agent<O> {
     // Cache, don't need to make new defaults
     private static final ContextHandler<?> DEFAULT_CTX = (owner) -> DEFAULT_EMPTY_PROVIDERS;
 
+    // Used to tell the agent how long, in ticks, to wait for the next Plan request if the previous one returns an error
+    private static final int PLAN_TIMEOUT = 100;
+
     private final SenseManager senses = new SenseManager();
     // Used solely to allow for concurrent planning on the entity
     private final Map<Identity<Belief>, IdentifiedData<Belief>> beliefs = new Object2ObjectOpenHashMap<>();
@@ -46,6 +51,8 @@ public final class Agent<O> {
     private final Map<Identity<Action>, IdentifiedData<Action>> actions = new Object2ObjectOpenHashMap<>();
 
     private final O owner;
+
+    private int cooldownToNextPlan = -1;
 
     @SuppressWarnings("unchecked")
     private ContextHandler<O> contextHandler = (ContextHandler<O>) DEFAULT_CTX;
@@ -108,7 +115,8 @@ public final class Agent<O> {
     public void tick() {
         senses.tick();
         ProfilerFiller filler = profiler.get();
-        if (currentAction == null) {
+        cooldownToNextPlan = Math.max(-1, cooldownToNextPlan-1);
+        if (currentPlan == null && cooldownToNextPlan < 0) {
             // Await new Plan
             handlePlanRequest(filler);
         } else if (currentPlan != null) {
@@ -118,24 +126,27 @@ public final class Agent<O> {
                 filler.push(profilerString$execute);
             }
 
-            Action val = currentAction.getValue();
-            val.tick();
+            // We shouldn't even get here without an Action, but this is a safeguard just in case.
+            if (currentAction != null) {
+                Action val = currentAction.getValue();
+                val.tick();
 
-            if (val.isComplete()) {
-                val.stop();
-                boolean end = currentPlan.actions().isEmpty();
-                // If at the end, set Action to null
-                currentAction = end ? null : currentPlan.actions().pop();
+                if (val.isComplete()) {
+                    val.stop();
+                    boolean end = currentPlan.actions().isEmpty();
+                    // If at the end, set Action to null
+                    currentAction = end ? null : currentPlan.actions().pop();
 
-                if (end) {
-                    stopPlan();
-                } else {
-                    // Swap to next Action in queue
-                    assert currentAction != null;
-                    if (currentAction.getValue().getPreconditions().stream().allMatch((b) -> b.getValue().evaluate())) {
-                        currentAction.getValue().start();
-                    } else {
+                    if (end) {
                         stopPlan();
+                    } else {
+                        // Swap to next Action in queue
+                        assert currentAction != null;
+                        if (currentAction.getValue().getPreconditions().stream().allMatch((b) -> b.getBelief().getValue().evaluate())) {
+                            currentAction.getValue().start();
+                        } else {
+                            stopPlan();
+                        }
                     }
                 }
             }
@@ -159,7 +170,7 @@ public final class Agent<O> {
                         IdentifiedData<Action> firstAction = res.actions().pop();
                         // Make sure that the plan can actually work before switching to it
                         //  This is done so we don't have to call stopPlan() if it's an impossible plan
-                        if (firstAction.getValue().getPreconditions().stream().allMatch((b) -> b.getValue().evaluate())) {
+                        if (firstAction.getValue().getPreconditions().stream().allMatch(Query::evaluate)) {
                             // I'm fucking stupid I forgot to call stopPlan();
                             stopPlan();
                             currentPlan = res;
@@ -176,9 +187,12 @@ public final class Agent<O> {
                     // Interrupted Plan, ignore and continue.
                 } catch (ExecutionException e) {
                     Constants.LOG.error("Failed to generate plan for Agent {}!\nException: {}", this.owner, e);
+                    Constants.LOG.error("Pausing plan requests, trying again in 5 seconds...");
+                    cooldownToNextPlan = PLAN_TIMEOUT;
+                } finally {
+                    planRequest = null;
                 }
             }
-            planRequest = null;
         }
     }
 
@@ -297,20 +311,28 @@ public final class Agent<O> {
      */
     // This is collected BEFORE submitting the request as to avoid non-thread-safe evaluations.
     private Map<IdentifiedData<Belief>, Boolean> getBeliefEvaluations(Set<IdentifiedData<Desire>> desires, Set<IdentifiedData<Action>> actions) {
-        Map<IdentifiedData<Belief>, Boolean> res = new HashMap<>();
+        Map<IdentifiedData<Belief>, Boolean> res = new IdentityHashMap<>();
         desires.forEach(data -> {
             Desire d = data.getValue();
             d.getDesires().forEach(belief -> {
-                if (!res.containsKey(belief)) {
-                    res.put(belief, belief.getValue().evaluate());
-                }
+                    IdentifiedData<Belief> id = belief.getBelief();
+                    if (!res.containsKey(id)) {
+                        res.put(id, belief.getBelief().getValue().evaluate());
+                    }
             });
         });
         actions.forEach(data -> {
             Action a = data.getValue();
             a.getPreconditions().forEach(belief -> {
-                if (!res.containsKey(belief)) {
-                    res.put(belief, belief.getValue().evaluate());
+                IdentifiedData<Belief> id = belief.getBelief();
+                if (!res.containsKey(id)) {
+                    res.put(id, belief.getBelief().getValue().evaluate());
+                }
+            });
+            a.getEffects().forEach(belief -> {
+                IdentifiedData<Belief> id = belief.getBelief();
+                if (!res.containsKey(id)) {
+                    res.put(id, belief.getBelief().getValue().evaluate());
                 }
             });
         });

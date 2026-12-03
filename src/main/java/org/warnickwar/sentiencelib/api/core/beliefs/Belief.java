@@ -1,4 +1,4 @@
-package org.warnickwar.sentiencelib.api.core;
+package org.warnickwar.sentiencelib.api.core.beliefs;
 
 import net.minecraft.world.phys.Vec3;
 
@@ -59,6 +59,17 @@ public final class Belief {
     @Override
     public int hashCode() {
         return Objects.hashCode(precondition);
+    }
+
+    @Override
+    public String toString() {
+        if (this == belief$TRUE) {
+            return "Belief{all_true}";
+        } else if (this == belief$FALSE) {
+            return "Belief{all_false}";
+        } else {
+            return "Belief{dependant}";
+        }
     }
 
     // Why does this need a Builder?

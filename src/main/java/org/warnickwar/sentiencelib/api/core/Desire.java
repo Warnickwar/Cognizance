@@ -1,6 +1,6 @@
 package org.warnickwar.sentiencelib.api.core;
 
-import org.warnickwar.sentiencelib.api.core.identifier.IdentifiedData;
+import org.warnickwar.sentiencelib.api.core.beliefs.Query;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -11,7 +11,7 @@ public class Desire {
 
     private static final Supplier<Double> DEFAULT_PRIORITY = () -> 1.0D;
 
-    private final HashSet<IdentifiedData<Belief>> desires = new HashSet<>();
+    private final HashSet<Query> desires = new HashSet<>();
     private Supplier<Double> prioritySupplier = DEFAULT_PRIORITY;
 
     Desire() {}
@@ -21,7 +21,7 @@ public class Desire {
     }
 
     // Create a separate version to preserve the original Desires
-    public Set<IdentifiedData<Belief>> getDesires() {
+    public Set<Query> getDesires() {
         return new HashSet<>(desires);
     }
 
@@ -46,7 +46,7 @@ public class Desire {
             return this;
         }
 
-        public Builder withBelief(IdentifiedData<Belief> belief) {
+        public Builder withBelief(Query belief) {
             desire.desires.add(belief);
             return this;
         }

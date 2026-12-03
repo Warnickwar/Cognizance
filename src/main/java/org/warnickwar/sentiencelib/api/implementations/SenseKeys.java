@@ -3,6 +3,7 @@ package org.warnickwar.sentiencelib.api.implementations;
 import org.warnickwar.sentiencelib.api.core.sense.SenseType;
 import org.warnickwar.sentiencelib.api.implementations.senses.HurtSense;
 import org.warnickwar.sentiencelib.api.implementations.senses.NearbyEntitiesSense;
+import org.warnickwar.sentiencelib.api.implementations.senses.ValidTargetSense;
 
 /**
  * <p>
@@ -21,8 +22,10 @@ import org.warnickwar.sentiencelib.api.implementations.senses.NearbyEntitiesSens
  */
 public final class SenseKeys {
 
-    public static final SenseType<HurtSense> HURT = SenseType.of("hurtsense");
+    public static final SenseType<HurtSense> HURT = SenseType.of("recentlyhurt");
 
     public static final SenseType<NearbyEntitiesSense<?>> NEARBY_ENTITIES = SenseType.of("nearbyentities");
+
+    public static final SenseType<ValidTargetSense> TARGET_ALIVE = SenseType.of("targetalive");
 
 }

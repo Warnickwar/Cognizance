@@ -1,5 +1,6 @@
 package org.warnickwar.sentiencelib.api.core;
 
+import org.warnickwar.sentiencelib.api.core.beliefs.Belief;
 import org.warnickwar.sentiencelib.api.core.identifier.Identity;
 import org.warnickwar.sentiencelib.api.core.identifier.IdentifiedData;
 import org.warnickwar.sentiencelib.api.core.sense.ImmutableSenseManager;
@@ -8,6 +9,7 @@ import org.warnickwar.sentiencelib.api.core.sense.SenseType;
 
 import java.util.Optional;
 
+@SuppressWarnings("unused")
 public class BeliefFactory extends FactoryUtil<ImmutableSenseManager, Belief> {
 
     public BeliefFactory(ImmutableSenseManager senses) {

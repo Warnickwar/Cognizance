@@ -1,13 +1,13 @@
 package org.warnickwar.sentiencelib.api.core.actions;
 
 import org.jetbrains.annotations.NotNull;
-import org.warnickwar.sentiencelib.api.core.Belief;
-import org.warnickwar.sentiencelib.api.core.identifier.IdentifiedData;
+import org.warnickwar.sentiencelib.api.core.beliefs.Query;
 
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 public final class Action {
 
@@ -17,11 +17,11 @@ public final class Action {
     private Supplier<Double> cost;
     private Supplier<Double> utility;
 
-    private final Set<IdentifiedData<Belief>> preconditions;
-    private final Set<IdentifiedData<Belief>> effects;
+    private final Set<Query> preconditions;
+    private final Set<Query> effects;
 
-    private final Set<IdentifiedData<Belief>> preconditions$Unmodifiable;
-    private final Set<IdentifiedData<Belief>> effects$Unmodifiable;
+    private final Set<Query> preconditions$Unmodifiable;
+    private final Set<Query> effects$Unmodifiable;
 
     private boolean forceEnd;
 
@@ -29,8 +29,8 @@ public final class Action {
     private final IStrategy strategy;
 
     Action(@NotNull IStrategy strategy,
-           @NotNull Set<IdentifiedData<Belief>> preconditions,
-           @NotNull Set<IdentifiedData<Belief>> effects) {
+           @NotNull Set<Query> preconditions,
+           @NotNull Set<Query> effects) {
         this.strategy = strategy;
 
         cost = DEFAULT_COST;
@@ -48,7 +48,8 @@ public final class Action {
     public double getCost() {
         // Ensure we never get negative Cost scores to prevent
         //  Edge cases.
-        return Math.max(0.0D, cost.get());
+        //  And prevent Division by Zero.
+        return Math.max(0.01D, cost.get());
     }
 
     public double getUtility() {
@@ -62,11 +63,11 @@ public final class Action {
         return util <= 0D ? 0.0D : util / getCost();
     }
 
-    public Set<IdentifiedData<Belief>> getPreconditions() {
+    public Set<Query> getPreconditions() {
         return preconditions$Unmodifiable;
     }
 
-    public Set<IdentifiedData<Belief>> getEffects() {
+    public Set<Query> getEffects() {
         return effects$Unmodifiable;
     }
 
@@ -75,8 +76,10 @@ public final class Action {
     }
 
     public void start() {
-        forceEnd = false;
+        forceEnd = !this.strategy.canPerform();
         this.strategy.start();
+        // Stop is called by the Agent if it is forcibly ended,
+        //  so don't worry about filtering when to call start here
     }
 
     public void tick() {
@@ -93,6 +96,15 @@ public final class Action {
         return new Builder(strategy);
     }
 
+    @Override
+    public String toString() {
+        return "Action{price:" + this.getPrice() + ",preconditions[" +
+            this.getPreconditions().stream().map(s -> "{\"" + s.getBelief().getIdentifier() + "\":" + s.getExpectedResult() + "}").collect(Collectors.joining(",")) +
+            "],effects[" +
+            this.getEffects().stream().map(s -> "{\"" + s.getBelief().getIdentifier() + "\":" + s.getExpectedResult() + "}").collect(Collectors.joining(",")) +
+            "]}";
+    }
+
     @SuppressWarnings("unused")
     public static class Builder {
 
@@ -102,30 +114,54 @@ public final class Action {
             action = new Action(strategy, new HashSet<>(), new HashSet<>());
         }
 
+        /**
+         * How much does it "cost" numerically to do this action.
+         * The utility evaluation always gets divided by this number.
+         * @param cost The function which determines how much this action will cost the agent
+         * @return The same builder
+         */
         public Builder withCost(Supplier<Double> cost) {
             action.cost = cost;
             return this;
         }
 
+        /**
+         * How much does it "cost" numerically to do this action.
+         * The utility evaluation always gets divided by this number.
+         * @param cost The static amount that it always costs, regardless of context
+         * @return The same builder
+         */
         public Builder withCost(double cost) {
             return withCost(() -> cost);
         }
 
+        /**
+         * How useful is this action numerically to the Agent.
+         * This number will always get divided by the Cost.
+         * @param utility The function which determines how beneficial this action is to the agent
+         * @return The same builder
+         */
         public Builder withUtility(Supplier<Double> utility) {
             action.utility = utility;
             return this;
         }
 
+        /**
+         * How useful is this action numerically to the Agent.
+         * This number will always get divided by the Cost.
+         * @param utility The static amount for how useful this action always is, regardless of context
+         * @return The same builder
+         */
         public Builder withUtility(double utility) {
             return withUtility(() -> utility);
         }
 
-        public Builder withPrecondition(IdentifiedData<Belief> belief) {
+        public Builder withPrecondition(Query belief) {
             action.preconditions.add(belief);
             return this;
         }
 
-        public Builder withEffect(IdentifiedData<Belief> belief) {
+        public Builder withEffect(Query belief) {
             action.effects.add(belief);
             return this;
         }

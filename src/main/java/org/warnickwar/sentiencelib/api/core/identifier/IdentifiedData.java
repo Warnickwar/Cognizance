@@ -20,10 +20,6 @@ public class IdentifiedData<T> {
         return value;
     }
 
-    public boolean isId(Identity<T> identifier) {
-        return this.identifier.equals(identifier);
-    }
-
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
@@ -34,6 +30,11 @@ public class IdentifiedData<T> {
     @Override
     public int hashCode() {
         return Objects.hash(identifier, value);
+    }
+
+    @Override
+    public String toString() {
+        return String.format("IdentifiedData{id:\"%s\",value:%s}", identifier, value);
     }
 
     public static <T> IdentifiedData<T> of(Identity<T> identifier, T value) {

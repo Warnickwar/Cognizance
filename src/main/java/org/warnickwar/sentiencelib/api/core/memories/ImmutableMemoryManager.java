@@ -62,6 +62,10 @@ public class ImmutableMemoryManager {
         return expectedFilter.test(Optional.ofNullable(this.getMemory(type)));
     }
 
+    public <T> boolean filterMemoryIfPresent(@NotNull MemoryModuleType<T> type, @NotNull Predicate<T> expectedFilter) {
+        return filterMemory(type, (opt) -> opt.isPresent() && expectedFilter.test(opt.get()));
+    }
+
     @SuppressWarnings("unchecked")
     public <T> boolean compareMemory(@NotNull MemoryModuleType<T> type, @Nullable T expectedValue) {
         MemoryValue<T> memoryVal = (MemoryValue<T>) memories.get(type);

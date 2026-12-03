@@ -9,10 +9,13 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import org.warnickwar.sentiencelib.api.core.*;
 import org.warnickwar.sentiencelib.api.core.actions.Action;
+import org.warnickwar.sentiencelib.api.core.beliefs.Belief;
+import org.warnickwar.sentiencelib.api.core.beliefs.QueryTransform;
 import org.warnickwar.sentiencelib.api.core.identifier.Identity;
 import org.warnickwar.sentiencelib.api.core.memories.MemoryManager;
 import org.warnickwar.sentiencelib.api.core.sense.SenseManager;
@@ -21,11 +24,27 @@ import org.warnickwar.sentiencelib.api.implementations.SenseKeys;
 import org.warnickwar.sentiencelib.api.implementations.actions.*;
 import org.warnickwar.sentiencelib.api.implementations.senses.HurtSense;
 import org.warnickwar.sentiencelib.api.implementations.senses.NearbyEntitiesSense;
+import org.warnickwar.sentiencelib.api.implementations.senses.ValidTargetSense;
 
 import java.util.List;
-import java.util.Optional;
 
 public final class TestEntity extends PathfinderMob {
+
+    // Identifiers
+    private static final Identity<Belief> Belief$RecentHurtByEntity = Identity.of("is_recently_hurt_by_entity");
+    private static final Identity<Belief> Belief$HasMoveDestination = Identity.of("has_move_destination");
+    private static final Identity<Belief> Belief$IsMoving = Identity.of("is_approaching_destination");
+    private static final Identity<Belief> Belief$IsAttacking = Identity.of("is_attacking");
+    private static final Identity<Belief> Belief$IsHostile = Identity.of("is_hostile");
+    private static final Identity<Belief> Belief$HasAttackTarget = Identity.of("has_attack_target");
+    private static final Identity<Belief> Belief$AttackTargetInRange = Identity.of("attack_target_in_melee");
+    private static final Identity<Belief> Belief$PreyNearby = Identity.of("is_prey_nearby");
+    private static final Identity<Belief> Belief$Nothing = Identity.of("nothing");
+
+    private static final Identity<Desire> Desire$Idle = Identity.of("idle");
+    private static final Identity<Desire> Desire$Wander = Identity.of("wander");
+    private static final Identity<Desire> Desire$HuntPrey = Identity.of("hunt_prey");
+
 
     private final Agent<TestEntity> agent;
     private final MemoryManager memories;
@@ -44,21 +63,30 @@ public final class TestEntity extends PathfinderMob {
 
     private void setupSensors(SenseManager manager) {
         manager.addSense(SenseKeys.HURT, new HurtSense(this, this.memories));
-        manager.addSense(SenseKeys.NEARBY_ENTITIES, new NearbyEntitiesSense<>(1, this, this.memories, 30, 5));
+        manager.addSense(SenseKeys.NEARBY_ENTITIES, new NearbyEntitiesSense<>(1, this, this.memories, 20, 5));
+        manager.addSense(SenseKeys.TARGET_ALIVE, new ValidTargetSense(memories));
     }
 
     private void setupBeliefs(BeliefFactory factory) {
 
         factory.register(
-            Identity.of("is_recently_hurt_by_entity"),
+            Belief$RecentHurtByEntity,
             Belief
                 .start()
-                .withPrecondition(() -> memories.filterMemory(MemoryModuleType.HURT_BY_ENTITY, Optional::isPresent))
+                .withPrecondition(() -> memories.hasMemory(MemoryModuleType.HURT_BY_ENTITY))
                 .build()
         );
 
         factory.register(
-            Identity.of("is_moving"),
+            Belief$HasMoveDestination,
+            Belief
+                .start()
+                .withPrecondition(() -> memories.hasMemory(MemoryModuleType.WALK_TARGET))
+                .build()
+        );
+
+        factory.register(
+            Belief$IsMoving,
             Belief
                 .start()
                 .withPrecondition(() -> !this.navigation.isDone())
@@ -66,72 +94,91 @@ public final class TestEntity extends PathfinderMob {
         );
 
         factory.register(
-            Identity.of("is_attacking"),
+            Belief$IsHostile,
+            Belief
+                .start()
+                .withPrecondition(this::isAggressive)
+                .build()
+        );
+
+        // Always have attacks be available
+        factory.register(
+            Belief$IsAttacking,
             Belief.alwaysFalse()
         );
 
         factory.register(
-            Identity.of("is_prey_nearby"),
+            Belief$PreyNearby,
             Belief
                 .start()
-                .withPrecondition(() -> memories.filterMemory(MemoryModuleType.NEAREST_LIVING_ENTITIES, o -> o.isPresent() && o.get().stream().anyMatch(l -> l.getType().equals(EntityType.PIG))))
+                .withPrecondition(() -> memories.filterMemoryIfPresent(MemoryModuleType.NEAREST_LIVING_ENTITIES, o -> o.stream().anyMatch(l -> l.getType().equals(EntityType.PIG))))
                 .build()
         );
 
         factory.register(
-            Identity.of("has_target"),
+            Belief$HasAttackTarget,
             Belief
                 .start()
-                .withPrecondition(() -> getTarget() != null)
+                .withPrecondition(() -> memories.hasMemory(MemoryModuleType.ATTACK_TARGET))
                 .build()
         );
 
         factory.register(
-            Identity.of("nothing"),
+            Belief$AttackTargetInRange,
+            Belief
+                .start()
+                .withPrecondition(() -> memories.filterMemoryIfPresent(MemoryModuleType.ATTACK_TARGET, this::isWithinMeleeAttackRange))
+                .build()
+        );
+
+        factory.register(
+            Belief$Nothing,
             Belief.alwaysFalse()
         );
     }
 
     private void setupDesires(DesireFactory factory) {
         factory.register(
-            Identity.of("idle"),
+            Desire$Idle,
             Desire
                 .start()
-                .withBelief(factory.getBeliefSafe(
-                    Identity.of("nothing")
-                ))
+                .withBelief(factory.getBeliefSafe(Belief$Nothing)
+                        .withOperation(QueryTransform.TRUE))
+                .withBelief(factory.getBeliefSafe(Belief$IsHostile)
+                    .withOperation(QueryTransform.FALSE))
                 .withPriority(1.0D)
                 .build()
         );
 
         factory.register(
-            Identity.of("wander"),
+            Desire$Wander,
             Desire
                 .start()
-                .withBelief(factory.getBeliefSafe(
-                    Identity.of("is_moving")
-                ))
+                .withBelief(factory.getBeliefSafe(Belief$IsMoving)
+                    .withOperation(QueryTransform.TRUE))
+                .withBelief(factory.getBeliefSafe(Belief$IsHostile)
+                    .withOperation(QueryTransform.FALSE))
                 .withPriority(1.0D)
                 .build()
         );
 
         factory.register(
-            Identity.of("hunt_prey"),
+            Desire$HuntPrey,
             Desire
                 .start()
-                .withBelief(factory.getBeliefSafe(
-                    Identity.of("is_attacking")
-                ))
-                .withBelief(factory.getBeliefSafe(
-                    Identity.of("is_prey_nearby")
-                ))
-                .withPriority(() -> {
-                    List<LivingEntity> entities = memories.getMemory(MemoryModuleType.NEAREST_LIVING_ENTITIES);
-                    if (entities == null || entities.isEmpty()) return 0.0d;
-                    LivingEntity firstPrey = entities.stream().filter(p -> p.getType().equals(EntityType.PIG)).findFirst().orElse(null);
-                    if (firstPrey == null) return 0.0d;
-                    return Math.clamp(20d/firstPrey.distanceToSqr(this), 0d, 2d);
-                })
+                .withBelief(factory.getBeliefSafe(Belief$IsAttacking)
+                    .withOperation(QueryTransform.TRUE))
+                .withBelief(factory.getBeliefSafe(Belief$PreyNearby)
+                    .withOperation(QueryTransform.TRUE))
+                .withPriority(2.0d)
+                // Ignore for now I don't want to do maths
+//                .withPriority(() -> {
+//                    List<LivingEntity> entities = memories.getMemory(MemoryModuleType.NEAREST_LIVING_ENTITIES);
+//                    if (entities == null || entities.isEmpty()) return 0.0d;
+//                    LivingEntity firstPrey = entities.stream().filter(p -> p.getType().equals(EntityType.PIG)).findFirst().orElse(null);
+//                    if (firstPrey == null) return 0.0d;
+//                    return Math.clamp(20d/firstPrey.distanceToSqr(this), 0d, 2d);
+//                })
                 .build()
         );
     }
@@ -142,30 +189,78 @@ public final class TestEntity extends PathfinderMob {
             Identity.of("idle"),
             Action
                 .start(new MobLookIdleStrategy<>(this, IdleStrategy.staticTime(30)))
-                .withEffect(factory.getBeliefSafe(Identity.of("nothing")))
+                .withEffect(factory.getBeliefSafe(Belief$Nothing)
+                    .withOperation(QueryTransform.TRUE))
                 .build()
         );
 
         factory.register(
-            Identity.of("wander"),
+            Identity.of("set_wander_target"),
             Action
-                .start(new WanderStrategy<>(this, 0.5D))
-                .withEffect(factory.getBeliefSafe(Identity.of("is_moving")))
+                .start(new SetRandomWalkLocationStrategy<>(this, memories,0.2f))
+                .withPrecondition(factory.getBeliefSafe(Belief$IsHostile)
+                    .withOperation(QueryTransform.FALSE))
+                .withEffect(factory.getBeliefSafe(Belief$HasMoveDestination)
+                    .withOperation(QueryTransform.TRUE))
+                .build()
+        );
+
+        factory.register(
+            Identity.of("move_to_location"),
+            Action
+                .start(new WalkToLocationStrategy<>(this, memories, 120)) // 6 Seconds
+                .withPrecondition(factory.getBeliefSafe(Belief$HasMoveDestination)
+                    .withOperation(QueryTransform.TRUE))
+                .withEffect(factory.getBeliefSafe(Belief$IsMoving)
+                    .withOperation(QueryTransform.TRUE))
+                // Done so that the planner understands the enemy is at the move destination
+                .withEffect(factory.getBeliefSafe(Belief$AttackTargetInRange)
+                    .withOperation(QueryTransform.TRUE))
+                .build()
+        );
+
+        factory.register(
+            Identity.of("become_aggressive"),
+            Action
+                .start(ImpulseStrategy.of(
+                    () -> this.setAggressive(true)
+                ))
+                .withEffect(factory.getBeliefSafe(Belief$IsHostile)
+                    .withOperation(QueryTransform.TRUE))
+                .build()
+        );
+
+        factory.register(
+            Identity.of("become_passive"),
+            Action
+                .start(ImpulseStrategy.of(
+                    () -> this.setAggressive(false)
+                ))
+                .withEffect(factory.getBeliefSafe(Belief$IsHostile)
+                    .withOperation(QueryTransform.FALSE))
                 .build()
         );
 
         factory.register(
             Identity.of("melee_attack"),
             Action
-                .start(new MeleeAttackStrategy<>(this, 0.8, true))
-                .withPrecondition(factory.getBeliefSafe(Identity.of("has_target")))
-                .withEffect(factory.getBeliefSafe(Identity.of("is_attacking")))
-                .withCost(1.2d)
+                .start(new MeleeAttackStrategy<>(this, memories))
+                .withPrecondition(factory.getBeliefSafe(Belief$IsHostile)
+                    .withOperation(QueryTransform.TRUE))
+                .withPrecondition(factory.getBeliefSafe(Belief$IsMoving)
+                    .withOperation(QueryTransform.TRUE))
+                .withPrecondition(factory.getBeliefSafe(Belief$AttackTargetInRange)
+                    .withOperation(QueryTransform.TRUE))
+                .withPrecondition(factory.getBeliefSafe(Belief$HasAttackTarget)
+                    .withOperation(QueryTransform.TRUE))
+                .withEffect(factory.getBeliefSafe(Belief$IsAttacking)
+                    .withOperation(QueryTransform.TRUE))
+                .withCost(1.0d)
                 .build()
         );
 
         factory.register(
-            Identity.of("hunting_prey"),
+            Identity.of("target_prey"),
             Action
                 .start(new SetTargetStrategy<>(this, () -> {
                     List<LivingEntity> entities = memories.getMemory(MemoryModuleType.NEAREST_LIVING_ENTITIES);
@@ -177,9 +272,34 @@ public final class TestEntity extends PathfinderMob {
                     }
                     // Should never reach here
                     return null;
+                },
+                    memories))
+                .withPrecondition(factory.getBeliefSafe(Belief$IsHostile)
+                    .withOperation(QueryTransform.TRUE))
+                .withPrecondition(factory.getBeliefSafe(Belief$PreyNearby)
+                .withOperation(QueryTransform.TRUE))
+                .withEffect(factory.getBeliefSafe(Belief$HasAttackTarget)
+                    .withOperation(QueryTransform.TRUE))
+                .withCost(0.5d)
+                .build()
+        );
+
+        factory.register(
+            Identity.of("set_walk_target_to_attack_target"),
+            Action
+                .start(ImpulseStrategy.of(() -> {
+                    LivingEntity target = memories.getMemory(MemoryModuleType.ATTACK_TARGET);
+                    if (target == null) return;
+                    memories.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(target, 0.5f, 1));
                 }))
-                .withPrecondition(factory.getBeliefSafe(Identity.of("is_prey_nearby")))
-                .withEffect(factory.getBeliefSafe(Identity.of("has_target")))
+                .withPrecondition(factory.getBeliefSafe(Belief$IsHostile)
+                    .withOperation(QueryTransform.TRUE))
+                .withPrecondition(factory.getBeliefSafe(Belief$HasAttackTarget)
+                    .withOperation(QueryTransform.TRUE))
+                .withEffect(factory.getBeliefSafe(Belief$HasMoveDestination)
+                    .withOperation(QueryTransform.TRUE))
+                // Always be cheaper than Wandering due to percieved advantage of killing enemy
+                .withCost(0.5d)
                 .build()
         );
     }

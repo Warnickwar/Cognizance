@@ -25,7 +25,7 @@ public class NearbyEntitiesSense<T extends LivingEntity> extends BasicEntitySens
             owner.getBoundingBox().inflate(radiusXZ, radiusY, radiusXZ));
         nearby.sort(Comparator.comparingDouble(owner::distanceToSqr));
 
-        memories.setMemory(MemoryModuleType.NEAREST_LIVING_ENTITIES, nearby);
+        memories.setMemory(MemoryModuleType.NEAREST_LIVING_ENTITIES, nearby.stream().filter((l) -> !l.isDeadOrDying()).toList());
         // TODO: Handle Visibility
         // memories.setMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES, ...);
     }

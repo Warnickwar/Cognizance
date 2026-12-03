@@ -9,6 +9,7 @@ import org.warnickwar.sentiencelib.Constants;
 import org.warnickwar.sentiencelib.api.debug.DebugComponent;
 import org.warnickwar.sentiencelib.api.debug.DebugComponentType;
 
+@SuppressWarnings("unused")
 public class BasicDetailsComponent extends DebugComponent {
 
     private static final Component NO_DESIRE_ID = Component.literal("{No Desire}");
@@ -16,6 +17,7 @@ public class BasicDetailsComponent extends DebugComponent {
 
     private Component currentDesire = NO_DESIRE_ID;
     private final Component[] currentActions = {NO_ACTION_ID, NO_ACTION_ID, NO_ACTION_ID, NO_ACTION_ID, NO_ACTION_ID};
+    private boolean isPlanning = false;
 
     public BasicDetailsComponent(DebugComponentType<?> type) {
         super(type);
@@ -36,6 +38,10 @@ public class BasicDetailsComponent extends DebugComponent {
         currentActions[queuedPosition] = Component.literal(actionId);
     }
 
+    public void setPlanning() {
+        isPlanning = true;
+    }
+
     public Component getCurrentDesire() {
         return currentDesire;
     }
@@ -48,6 +54,10 @@ public class BasicDetailsComponent extends DebugComponent {
         return currentActions;
     }
 
+    public boolean isPlanning() {
+        return isPlanning;
+    }
+
     @Override
     public void write(ByteBuf networkBuffer) {
         // Write current Desire first
@@ -58,6 +68,8 @@ public class BasicDetailsComponent extends DebugComponent {
         for (Component currentAction : currentActions) {
             ComponentSerialization.TRUSTED_CONTEXT_FREE_STREAM_CODEC.encode(networkBuffer, currentAction);
         }
+
+        networkBuffer.writeBoolean(isPlanning);
     }
 
     @Override
@@ -70,6 +82,8 @@ public class BasicDetailsComponent extends DebugComponent {
         for (int i = 0; i < currentActions.length; i++) {
             currentActions[i] = ComponentSerialization.TRUSTED_CONTEXT_FREE_STREAM_CODEC.decode(networkBuffer);
         }
+
+        isPlanning = networkBuffer.readBoolean();
     }
 
 }
