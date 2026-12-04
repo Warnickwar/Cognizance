@@ -1,9 +1,0 @@
-{
-  "debug.sentiencelib.debug_view_toggle": "§e§l[Debug SL]: §rAgent View: %s",
-  "debug.sentiencelib.debug_view_off": "hidden",
-  "debug.sentiencelib.debug_view_on": "shown",
-
-  "key.categories.sentiencelib.debug": "Sentience Lib: Debug Content",
-  "key.sentiencelib.debug_toggle": "Toggle Debug Viewer",
-  "menu.sentiencelib.debug.title": "Screen Toggles"
-}

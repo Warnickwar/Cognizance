@@ -1,0 +1,14 @@
+{
+  "debug.cognizance.debug_prefix": "[Debug %s]: %s",
+  "debug.cognizance.debug_view_toggle": "Agent View: %s",
+  "debug.cognizance.debug_view_off": "hidden",
+  "debug.cognizance.debug_view_on": "shown",
+
+  "key.categories.cognizance.debug": "Cognizance: Debug Content",
+  "key.cognizance.debug_toggle": "Toggle Debug Viewer",
+  "menu.cognizance.debug.title": "Screen Toggles",
+
+  "debug.cognizance.no_desire": "No Desire",
+  "debug.cognizance.no_action": "No Action",
+  "debug.cognizance.planning": "Planning"
+}
