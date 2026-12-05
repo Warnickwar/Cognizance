@@ -9,18 +9,21 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.profiling.ProfilerFiller;
 import org.jetbrains.annotations.NotNull;
 import org.warnickwar.cognizance.Constants;
+import org.warnickwar.cognizance.api.client.debug.render.DebugDetail;
 import org.warnickwar.cognizance.api.client.debug.render.DebugSystem;
+import org.warnickwar.cognizance.api.core.identifier.Identity;
 import org.warnickwar.cognizance.api.debug.DebugComponentType;
 import org.warnickwar.cognizance.api.debug.DebugInformation;
 import org.warnickwar.cognizance.network.S2CDebugInformationPacket;
+import org.warnickwar.cognizance.network.S2CRemoveDebugInformationPacket;
 
-import javax.annotation.Nullable;
 import java.util.*;
 import java.util.stream.Collectors;
 
 @SuppressWarnings("unused")
 public final class DebugManagement {
 
+    private static final String STARTING_DETAILS = Constants.MODID + ":preparingDetails";
     private static final String STARTING_RENDER_FRAME = Constants.MODID + ":renderingDebug";
 
     // TODO: Menu of enabling certain systems?
@@ -28,12 +31,11 @@ public final class DebugManagement {
     private static final Map<ResourceLocation, SystemEntry> registeredSystems = new Object2ObjectOpenHashMap<>();
     private static final Set<SystemEntry> activeSystems = Collections.synchronizedSet(new TreeSet<>(DebugManagement::entryComparator));
 
+    // Render Details
+    private static final Map<Identity<DebugDetail>, DebugDetail> registeredDetails = new Object2ObjectOpenHashMap<>();
+
     // Archetype Sorting
     private static final Map<Set<DebugComponentType<?>>, Archetype> createdArchetypes = new Object2ObjectOpenHashMap<>();
-
-    // Client
-    @Nullable
-    private static Minecraft minecraftInstance = null;
 
     // Debug Information Management
     private static final Map<UUID, InfoEntry> entries = new Object2ObjectOpenHashMap<>();
@@ -45,10 +47,10 @@ public final class DebugManagement {
         // Collect and update all Entries
         List<UUID> cachedListToClear = new LinkedList<>();
         for (Map.Entry<UUID, InfoEntry> entry : entries.entrySet()) {
-            UUID uuid = entry.getKey();
             InfoEntry value = entry.getValue();
             value.timeLeft -= delta;
             if (value.timeLeft <= 0) {
+                UUID uuid = entry.getKey();
                 cachedListToClear.add(uuid);
             }
         }
@@ -62,8 +64,12 @@ public final class DebugManagement {
 
     // Begins the Render sequence
     public static void render(PoseStack poseStack, MultiBufferSource.BufferSource buffer, double camX, double camY, double camZ) {
-        ProfilerFiller profiler = Minecraft.getInstance().getProfiler();
-        profiler.push(STARTING_RENDER_FRAME);
+        Minecraft client = Minecraft.getInstance();
+        ProfilerFiller profiler = client.getProfiler();
+        profiler.push(STARTING_DETAILS);
+        Collection<DebugInformation> allEntries = entries.values().stream().map(e -> e.info).collect(Collectors.toUnmodifiableSet());
+        registeredDetails.values().forEach(entry -> entry.process(client, allEntries));
+        profiler.popPush(STARTING_RENDER_FRAME);
         Map<Pair<DebugSystem, ResourceLocation>, Collection<DebugInformation>> queued = getQueuedRenderInformation();
         queued.forEach((pair, informationList) -> {
             DebugSystem system = pair.first;
@@ -72,19 +78,13 @@ public final class DebugManagement {
             // Setup system for preliminary rendering
             system.preRender(informationList);
 
-            informationList.forEach(info -> system.render(minecraftInstance, info, poseStack, buffer, camX, camY, camZ));
+            informationList.forEach(info -> system.render(client, info, poseStack, buffer, camX, camY, camZ));
 
             // Clean up system after rendering
             system.postRender(informationList);
             profiler.pop();
         });
         profiler.pop();
-    }
-
-    // Client Management
-
-    public static void setClient(@NotNull Minecraft client) {
-        minecraftInstance = client;
     }
 
     // Debug Information Management
@@ -102,6 +102,10 @@ public final class DebugManagement {
         });
     }
 
+    public static void handleRemovingInformation(S2CRemoveDebugInformationPacket packet) {
+        removeInformation(packet.id());
+    }
+
     private static void removeInformation(UUID id) {
         removeInformationFromArchetypes(entries.get(id));
         entries.remove(id);
@@ -117,11 +121,11 @@ public final class DebugManagement {
         }
     }
 
-    public static boolean toggleSystem(ResourceLocation renderId) {
+    public static boolean toggleSystem(ResourceLocation systemId) {
         // If system doesn't exist, return false
-        if (!registeredSystems.containsKey(renderId)) return false;
+        if (!registeredSystems.containsKey(systemId)) return false;
 
-        SystemEntry entry = registeredSystems.get(renderId);
+        SystemEntry entry = registeredSystems.get(systemId);
         entry.active = !entry.active;
 
         if (entry.active) {
@@ -133,7 +137,11 @@ public final class DebugManagement {
         return true;
     }
 
-    static void addNewSystem(@NotNull ResourceLocation id, @NotNull DebugSystem system, boolean defaultState) {
+    public static boolean isSystemEnabled(ResourceLocation systemId) {
+        return activeSystems.contains(registeredSystems.get(systemId));
+    }
+
+    public static void addNewSystem(@NotNull ResourceLocation id, @NotNull DebugSystem system, boolean defaultState) {
         if (registeredSystems.containsKey(id)) {
             throw new IllegalStateException("Cannot share Debug System Identifiers!");
         }
@@ -151,6 +159,25 @@ public final class DebugManagement {
         return createdArchetypes.computeIfAbsent(type, Archetype::new);
     }
 
+    // Detail Management
+
+    @SuppressWarnings("unchecked")
+    public static <T extends DebugDetail> void addNewDetail(@NotNull Identity<T> id, @NotNull T detail) {
+        if (registeredDetails.containsKey(id)) {
+            throw new IllegalStateException("Cannot share Debug Detail Identifiers!");
+        }
+
+        registeredDetails.put((Identity<DebugDetail>) id, detail);
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <T extends DebugDetail> T getDetail(@NotNull Identity<T> id) {
+        if (!registeredDetails.containsKey(id)) {
+            throw new IllegalStateException(String.format("Debugging Detail of %s does not exist!", id));
+        }
+
+        return (T) registeredDetails.get(id);
+    }
 
     // Data Accessors
 
@@ -173,11 +200,6 @@ public final class DebugManagement {
                     .collect(Collectors.toUnmodifiableSet())));
 
         return Collections.unmodifiableMap(results);
-    }
-
-    @Nullable
-    public static Minecraft getClient() {
-        return minecraftInstance;
     }
 
     private static class InfoEntry {

@@ -335,7 +335,7 @@ public final class TestEntity extends PathfinderMob {
         }
         // Remove from Clients so that they get immediately updated
         if (this.getHealth() <= 0) {
-            DebugInformation.removalPacket(this.uuid).sendToChunk(serverLev, chunkPosition());
+            DebugInformation.removeFromClients(this.uuid).sendToChunk(serverLev, chunkPosition());
         }
         return res;
     }

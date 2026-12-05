@@ -10,5 +10,7 @@
 
   "debug.cognizance.no_desire": "No Desire",
   "debug.cognizance.no_action": "No Action",
-  "debug.cognizance.planning": "Planning"
+  "debug.cognizance.planning": "Planning",
+
+  "entity.cognizance.basic_test": "Cognizance Testing Entity"
 }

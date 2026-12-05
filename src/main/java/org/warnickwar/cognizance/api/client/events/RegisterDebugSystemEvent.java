@@ -1,4 +1,4 @@
-package org.warnickwar.cognizance.api.client.debug;
+package org.warnickwar.cognizance.api.client.events;
 
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.Event;
@@ -6,6 +6,7 @@ import net.neoforged.fml.event.IModBusEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import org.jetbrains.annotations.NotNull;
 import org.warnickwar.cognizance.Constants;
+import org.warnickwar.cognizance.api.client.debug.DebugManagement;
 import org.warnickwar.cognizance.api.client.debug.render.DebugSystem;
 
 public final class RegisterDebugSystemEvent extends Event implements IModBusEvent {

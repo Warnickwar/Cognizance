@@ -25,9 +25,9 @@ public final class ModDebugComponents {
             DebugComponentType.create(Vec3Component::new)
         );
 
-    public static final DebugComponentType<Vec3Component> VELOCITY =
+    public static final DebugComponentType<Vec3Component> OLD_POSITION =
         register(
-            "velocity",
+            "old_world_position",
             DebugComponentType.create(Vec3Component::new)
         );
 

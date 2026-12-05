@@ -7,24 +7,21 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.warnickwar.cognizance.Constants;
+import org.warnickwar.cognizance.api.client.debug.DebugManagement;
 import org.warnickwar.cognizance.api.client.debug.render.DebugSystem;
+import org.warnickwar.cognizance.api.client.debug.render.details.SelectorDetail;
 import org.warnickwar.cognizance.api.debug.DebugComponentType;
 import org.warnickwar.cognizance.api.debug.DebugInformation;
 import org.warnickwar.cognizance.api.debug.ModDebugComponents;
 import org.warnickwar.cognizance.api.debug.components.*;
 
 import java.util.Collection;
-import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 
 public class BasicEntityDebugRenderer extends DebugSystem {
 
@@ -50,11 +47,7 @@ public class BasicEntityDebugRenderer extends DebugSystem {
     private static final float OFFSET_MOD = 0.25F;
     private static final float SPACE_BETWEEN_TEXTS = -0.05F;
 
-    private static final double RAYCAST_DISTANCE = 8;
-
     private static Component CURRENT_TRANSLATION = TRANSLATION_VARIANTS[0];
-
-    private UUID lastLookedAtUuid;
 
     @Override
     public void preRender(Collection<DebugInformation> validInformationComponents) {
@@ -65,22 +58,6 @@ public class BasicEntityDebugRenderer extends DebugSystem {
         assert level != null;
         int index = Math.toIntExact(Math.floorDiv(level.getGameTime() % 30, 10));
         CURRENT_TRANSLATION = TRANSLATION_VARIANTS[index];
-
-        // Update Selected
-        Entity camEntity = client.cameraEntity;
-        assert camEntity != null;
-        Vec3 eyePosition = camEntity.getEyePosition();
-        Vec3 viewVector = camEntity.getViewVector(1.0F).scale(RAYCAST_DISTANCE);
-        Vec3 eyeEnd = eyePosition.add(viewVector);
-        ResourceKey<Level> playerLevel = level.dimension();
-
-        for (DebugInformation info : validInformationComponents) {
-            if (playerLevel == info.getComponentSafe(ModDebugComponents.LEVEL).getLevelId() &&
-                hitsAABB(eyePosition, eyeEnd, info.getInteractionArea())) {
-                lastLookedAtUuid = info.getUUID();
-                break;
-            }
-        }
     }
 
     @Override
@@ -94,16 +71,20 @@ public class BasicEntityDebugRenderer extends DebugSystem {
         // Don't render if too far away
         Vec3Component pos = current.getComponentSafe(ModDebugComponents.POSITION);
 
-        // Consider Velocity if supplied
-        Vec3Component velocity = current.getComponent(ModDebugComponents.VELOCITY);
+        // Consider Old Position if supplied
+        Vec3Component old = current.getComponent(ModDebugComponents.OLD_POSITION);
 
         // get Partial Tick
         float partialTick = getCurrentPartialTick(client);
 
         Vec3 resPos = pos.getVector();
-        if (velocity != null) {
-            Vec3 velocityVector = velocity.getVector();
-            resPos = resPos.add(velocityVector.x * partialTick, velocityVector.y * partialTick, velocityVector.z * partialTick);
+        if (old != null) {
+            Vec3 oldPos = old.getVector();
+            resPos = new Vec3(
+                Mth.lerp(partialTick, oldPos.x, resPos.x),
+                Mth.lerp(partialTick, oldPos.y, resPos.y),
+                Mth.lerp(partialTick, oldPos.z, resPos.z)
+            );
         }
 
         if (resPos.distanceToSqr(camX, camY, camZ) >= RENDER_RANGE * RENDER_RANGE) {
@@ -111,7 +92,7 @@ public class BasicEntityDebugRenderer extends DebugSystem {
         }
 
         // Render normally according to specifications
-        boolean isSelected = lastLookedAtUuid == current.getUUID();
+        boolean isSelected = current.getUUID().equals(DebugManagement.getDetail(SelectorDetail.ID).getSelectedInformation());
         // Done to properly render the stack
         float offset = STARTING_OFFSET;
 
@@ -184,11 +165,6 @@ public class BasicEntityDebugRenderer extends DebugSystem {
     }
 
     @Override
-    public void onDeselect() {
-        lastLookedAtUuid = null;
-    }
-
-    @Override
     public Set<DebugComponentType<?>> requiredComponents() {
         return Set.of(
             ModDebugComponents.MOB_TYPE,
@@ -212,12 +188,6 @@ public class BasicEntityDebugRenderer extends DebugSystem {
             font.drawInBatch(text, f, 0.0F, color, false, poseStack.last().pose(), bufferSource, Font.DisplayMode.SEE_THROUGH, 0, 15728880);
             poseStack.popPose();
 
-    }
-
-    @SuppressWarnings("SameParameterValue")
-    private static boolean hitsAABB(Vec3 eyeStart, Vec3 eyeEnd, AABB target) {
-        Optional<Vec3> clipResult = target.clip(eyeStart, eyeEnd);
-        return clipResult.isPresent();
     }
 
 }

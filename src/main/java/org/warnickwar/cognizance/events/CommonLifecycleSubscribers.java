@@ -13,6 +13,7 @@ import org.warnickwar.cognizance.api.ModRegistries;
 import org.warnickwar.cognizance.client.events.ClientNetworkHandlers;
 import org.warnickwar.cognizance.gametest.TestEntity;
 import org.warnickwar.cognizance.network.S2CDebugInformationPacket;
+import org.warnickwar.cognizance.network.S2CRemoveDebugInformationPacket;
 import org.warnickwar.cognizance.registries.ModEntities;
 
 /**
@@ -48,6 +49,12 @@ public class CommonLifecycleSubscribers {
             S2CDebugInformationPacket.TYPE,
             S2CDebugInformationPacket.STREAM_CODEC,
             ClientNetworkHandlers::handleDebugInfo
+        );
+
+        registrar.playToClient(
+            S2CRemoveDebugInformationPacket.TYPE,
+            S2CRemoveDebugInformationPacket.STREAM_CODEC,
+            ClientNetworkHandlers::handleDebugRemoval
         );
     }
 }

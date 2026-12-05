@@ -34,6 +34,14 @@ public final class DebugComponentType<T extends DebugComponent> {
         return ModRegistries.DEBUG_COMPONENTS.get(location);
     }
 
+    public static int getId(ResourceLocation location) {
+        return ModRegistries.DEBUG_COMPONENTS.getId(location);
+    }
+
+    public static int getId(DebugComponentType<?> component) {
+        return getId(getKey(component));
+    }
+
     public static <T extends DebugComponent> DebugComponentType<T> create(ComponentFactory<T> factory) {
         return new DebugComponentType<>(factory);
     }

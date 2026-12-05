@@ -6,7 +6,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import org.warnickwar.cognizance.Constants;
-import org.warnickwar.cognizance.api.client.debug.RegisterDebugSystemEvent;
+import org.warnickwar.cognizance.api.client.debug.render.details.SelectorDetail;
+import org.warnickwar.cognizance.api.client.events.RegisterDebugDetailEvent;
+import org.warnickwar.cognizance.api.client.events.RegisterDebugSystemEvent;
 import org.warnickwar.cognizance.api.client.debug.render.system.BasicEntityDebugRenderer;
 import org.warnickwar.cognizance.client.CognizanceClient;
 import org.warnickwar.cognizance.gametest.render.TestEntityRenderer;
@@ -29,6 +31,11 @@ public class ClientLifecycleSubscribers {
     @SubscribeEvent
     public static void debugRegistration$test(RegisterDebugSystemEvent evt) {
         evt.register(Constants.loc("default-entity-renderer"), new BasicEntityDebugRenderer(), true);
+    }
+
+    @SubscribeEvent
+    public static void debugDetails$test(RegisterDebugDetailEvent evt) {
+        evt.register(SelectorDetail.ID, new SelectorDetail());
     }
 
     @SubscribeEvent
